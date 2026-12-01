@@ -44,6 +44,15 @@ app.post('/api/entrees', (req, res) => {
     res.json(record);
 });
 
+app.put('/api/entrees/:id', (req, res) => {
+    const data = loadData();
+    const idx = data.entrees.findIndex(r => r.id === req.params.id);
+    if (idx === -1) return res.status(404).json({ error: 'Not found' });
+    data.entrees[idx] = { ...data.entrees[idx], ...req.body, id: req.params.id };
+    saveData(data);
+    res.json(data.entrees[idx]);
+});
+
 app.delete('/api/entrees/:id', (req, res) => {
     const data = loadData();
     data.entrees = data.entrees.filter(r => r.id !== req.params.id);
@@ -60,6 +69,15 @@ app.post('/api/sorties', (req, res) => {
     res.json(record);
 });
 
+app.put('/api/sorties/:id', (req, res) => {
+    const data = loadData();
+    const idx = data.sorties.findIndex(r => r.id === req.params.id);
+    if (idx === -1) return res.status(404).json({ error: 'Not found' });
+    data.sorties[idx] = { ...data.sorties[idx], ...req.body, id: req.params.id };
+    saveData(data);
+    res.json(data.sorties[idx]);
+});
+
 app.delete('/api/sorties/:id', (req, res) => {
     const data = loadData();
     data.sorties = data.sorties.filter(r => r.id !== req.params.id);
@@ -74,6 +92,15 @@ app.post('/api/entretiens', (req, res) => {
     data.entretiens.push(record);
     saveData(data);
     res.json(record);
+});
+
+app.put('/api/entretiens/:id', (req, res) => {
+    const data = loadData();
+    const idx = data.entretiens.findIndex(r => r.id === req.params.id);
+    if (idx === -1) return res.status(404).json({ error: 'Not found' });
+    data.entretiens[idx] = { ...data.entretiens[idx], ...req.body, id: req.params.id };
+    saveData(data);
+    res.json(data.entretiens[idx]);
 });
 
 app.delete('/api/entretiens/:id', (req, res) => {
