@@ -488,11 +488,12 @@ function refresh() {
     // Dashboard tables (5 derniers)
     const dE = document.getElementById('dash-entrees');
     const dS = document.getElementById('dash-sorties');
-    dE.innerHTML = fE.slice(-5).reverse().map(r=>`<tr><td>${fmtD(r.date)}</td><td>${r.designation}</td><td>${r.obs||''}</td><td class="amount green">${fmt(r.montant)}</td></tr>`).join('') || `<tr><td colspan="4" class="empty">Aucune entrée ce mois</td></tr>`;
-    dS.innerHTML = fS.slice(-5).reverse().map(r=>`<tr><td>${fmtD(r.date)}</td><td>${r.designation}</td><td>${r.ref||''}</td><td class="amount red">${fmt(r.montant)}</td></tr>`).join('') || `<tr><td colspan="4" class="empty">Aucune sortie ce mois</td></tr>`;
+    const sortAsc = arr => [...arr].sort((a,b)=>a.date.localeCompare(b.date));
+    dE.innerHTML = sortAsc(fE).slice(-5).map(r=>`<tr><td>${fmtD(r.date)}</td><td>${r.designation}</td><td>${r.obs||''}</td><td class="amount green">${fmt(r.montant)}</td></tr>`).join('') || `<tr><td colspan="4" class="empty">Aucune entrée ce mois</td></tr>`;
+    dS.innerHTML = sortAsc(fS).slice(-5).map(r=>`<tr><td>${fmtD(r.date)}</td><td>${r.designation}</td><td>${r.ref||''}</td><td class="amount red">${fmt(r.montant)}</td></tr>`).join('') || `<tr><td colspan="4" class="empty">Aucune sortie ce mois</td></tr>`;
 
     // Tables complètes
-    const sort = arr => [...arr].sort((a,b)=>b.date.localeCompare(a.date));
+    const sort = arr => [...arr].sort((a,b)=>a.date.localeCompare(b.date));
     document.getElementById('tbl-entrees').innerHTML = sort(fE).map(r=>`<tr><td>${fmtD(r.date)}</td><td>${r.designation}</td><td>${r.obs||''}</td><td class="amount green">${fmt(r.montant)}</td><td><button class="btn btn-sm btn-del" onclick="del('entrees','${r.id}')">🗑</button></td></tr>`).join('') || `<tr><td colspan="5" class="empty">Aucune entrée ce mois</td></tr>`;
     document.getElementById('tbl-sorties').innerHTML = sort(fS).map(r=>`<tr><td>${fmtD(r.date)}</td><td>${r.designation}</td><td>${r.ref||''}</td><td>${r.obs||''}</td><td class="amount red">${fmt(r.montant)}</td><td><button class="btn btn-sm btn-del" onclick="del('sorties','${r.id}')">🗑</button></td></tr>`).join('') || `<tr><td colspan="6" class="empty">Aucune sortie ce mois</td></tr>`;
     document.getElementById('tbl-entretiens').innerHTML = sort(fT).map(r=>`<tr><td>${fmtD(r.date)}</td><td>${r.engin||''}</td><td>${r.designation}</td><td>${r.ref||''}</td><td>${r.obs||''}</td><td class="amount orange">${fmt(r.montant)}</td><td><button class="btn btn-sm btn-del" onclick="del('entretiens','${r.id}')">🗑</button></td></tr>`).join('') || `<tr><td colspan="7" class="empty">Aucun entretien ce mois</td></tr>`;
