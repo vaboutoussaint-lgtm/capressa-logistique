@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CAPRESSA – Gestion Logistique</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',sans-serif;background:#f3f4f6;display:flex;height:100vh;overflow:hidden}
+:root{--green:#1b6b3a;--green-light:#e8f5ee;--red:#dc2626;--blue:#2563eb;--gray:#6b7280}
+
+/* SIDEBAR */
+.sidebar{width:220px;background:var(--green);color:#fff;display:flex;flex-direction:column;flex-shrink:0}
+.logo{padding:1.2rem 1rem;border-bottom:1px solid rgba(255,255,255,0.15)}
+.logo h2{font-size:1rem;font-weight:700;letter-spacing:0.5px}
+.logo p{font-size:0.7rem;opacity:0.7;margin-top:2px}
+.nav{flex:1;padding:0.5rem 0}
+.nav-item{display:flex;align-items:center;gap:0.6rem;padding:0.65rem 1rem;cursor:pointer;font-size:0.82rem;transition:background 0.15s}
+.nav-item:hover{background:rgba(255,255,255,0.1)}
+.nav-item.active{background:rgba(255,255,255,0.2);font-weight:600}
+.nav-item span{font-size:1rem}
+.sidebar-footer{padding:0.8rem 1rem;font-size:0.68rem;opacity:0.5;border-top:1px solid rgba(255,255,255,0.1)}
+
+/* MAIN */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{background:#fff;padding:0.75rem 1.5rem;border-bottom:1px solid #e5e7eb;display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.topbar h1{font-size:1rem;font-weight:700;color:#111827}
+.topbar-right{display:flex;align-items:center;gap:1rem}
+.period-box{display:flex;align-items:center;gap:0.4rem;font-size:0.82rem;color:var(--gray)}
+.period-box select{border:1px solid #d1d5db;border-radius:6px;padding:0.25rem 0.4rem;font-size:0.8rem;cursor:pointer}
+#sync-status{font-size:0.75rem;color:var(--gray);display:flex;align-items:center;gap:0.3rem}
+#sync-dot{width:8px;height:8px;border-radius:50%;background:#d1d5db;display:inline-block}
+
+.content{flex:1;overflow-y:auto;padding:1.2rem 1.5rem}
+
+/* PAGES */
+.page{display:none}.page.active{display:block}
+
+/* KPI CARDS */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.5rem}
+.kpi{background:#fff;border-radius:10px;padding:1rem;border-top:4px solid #e5e7eb}
+.kpi.green{border-top-color:#10b981}.kpi.red{border-top-color:#ef4444}
+.kpi.orange{border-top-color:#f59e0b}.kpi.blue{border-top-color:#3b82f6}
+.kpi-label{font-size:0.72rem;color:var(--gray);text-transform:uppercase;letter-spacing:0.5px}
+.kpi-val{font-size:1.3rem;font-weight:700;margin-top:0.3rem;color:#111827}
+
+/* TABLE */
+.card{background:#fff;border-radius:10px;padding:1rem;margin-bottom:1rem}
+.card-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:0.8rem}
+.card-title{font-size:0.88rem;font-weight:700;color:#111827}
+.btn{padding:0.4rem 0.8rem;border:none;border-radius:6px;font-size:0.78rem;cursor:pointer;font-weight:600}
+.btn-green{background:var(--green);color:#fff}.btn-green:hover{background:#155330}
+.btn-sm{padding:0.25rem 0.5rem;font-size:0.72rem;border-radius:4px}
+.btn-del{background:#fee2e2;color:var(--red)}.btn-del:hover{background:#fecaca}
+.btn-outline{background:#f3f4f6;color:#374151;border:1px solid #d1d5db}
+
+table{width:100%;border-collapse:collapse;font-size:0.8rem}
+th{text-align:left;padding:0.5rem 0.6rem;background:#f9fafb;color:var(--gray);font-size:0.72rem;text-transform:uppercase;letter-spacing:0.4px;border-bottom:1px solid #e5e7eb}
+td{padding:0.5rem 0.6rem;border-bottom:1px solid #f3f4f6;color:#374151}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#fafafa}
+.amount{font-weight:600;text-align:right}.amount.green{color:#10b981}.amount.red{color:#ef4444}.amount.orange{color:#f59e0b}
+.empty{text-align:center;padding:2rem;color:var(--gray);font-size:0.82rem}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:100;display:none;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:#fff;border-radius:12px;padding:1.5rem;width:420px;max-width:95vw}
+.modal h3{font-size:0.95rem;font-weight:700;margin-bottom:1rem;color:#111827}
+.form-group{margin-bottom:0.8rem}
+.form-group label{display:block;font-size:0.75rem;font-weight:600;color:#374151;margin-bottom:0.3rem}
+.form-group input,.form-group textarea,.form-group select{width:100%;border:1px solid #d1d5db;border-radius:6px;padding:0.45rem 0.6rem;font-size:0.82rem;font-family:inherit}
+.form-group input:focus,.form-group textarea:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 2px rgba(27,107,58,0.15)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:0.6rem}
+.modal-actions{display:flex;justify-content:flex-end;gap:0.6rem;margin-top:1rem}
+
+/* RAPPORT */
+@media print{
+    .sidebar,.topbar,.no-print{display:none!important}
+    .main{overflow:visible}.content{overflow:visible;padding:0}
+    .rapport-print{display:block!important}
+    body{background:#fff}
+    .page.active{display:block}
+}
+.rapport-print{background:#fff;padding:2rem;max-width:900px;margin:0 auto}
+.rapport-header{text-align:center;margin-bottom:1.5rem;padding-bottom:1rem;border-bottom:2px solid var(--green)}
+.rapport-header h1{color:var(--green);font-size:1.3rem}
+.rapport-header p{color:var(--gray);font-size:0.82rem;margin-top:0.3rem}
+.rapport-section{margin-bottom:1.5rem}
+.rapport-section h3{font-size:0.88rem;font-weight:700;color:var(--green);margin-bottom:0.6rem;padding-bottom:0.3rem;border-bottom:1px solid #e5e7eb}
+.recap-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:1rem;margin-top:1rem}
+.recap-box{border:1px solid #e5e7eb;border-radius:8px;padding:0.8rem;text-align:center}
+.recap-box .label{font-size:0.72rem;color:var(--gray);text-transform:uppercase}
+.recap-box .value{font-size:1.1rem;font-weight:700;margin-top:0.3rem}
+.recap-box.green .value{color:#10b981}.recap-box.red .value{color:#ef4444}
+.recap-box.orange .value{color:#f59e0b}.recap-box.blue .value{color:#3b82f6}
+.sign-line{border-top:1px solid #374151;width:200px;margin-top:2rem;padding-top:0.3rem;font-size:0.75rem;color:var(--gray)}
+
+/* LOADING */
+#loading-overlay{position:fixed;inset:0;background:rgba(255,255,255,0.9);z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem}
+.spinner{width:36px;height:36px;border:4px solid #e5e7eb;border-top-color:var(--green);border-radius:50%;animation:spin 0.7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<div id="loading-overlay">
+    <div class="spinner"></div>
+    <div style="font-size:0.88rem;color:#374151;font-weight:600">Chargement des données...</div>
+</div>
+
+<nav class="sidebar">
+    <div class="logo">
+        <h2>🌿 CAPRESSA</h2>
+        <p>Gestion Logistique</p>
+    </div>
+    <div class="nav">
+        <div class="nav-item active" data-page="dashboard"><span>📊</span> Tableau de bord</div>
+        <div class="nav-item" data-page="entrees"><span>📥</span> Entrées</div>
+        <div class="nav-item" data-page="sorties"><span>📤</span> Sorties / Décaissements</div>
+        <div class="nav-item" data-page="entretiens"><span>🔧</span> Entretiens & Réparations</div>
+        <div class="nav-item" data-page="rapport"><span>📄</span> Rapport Mensuel PDF</div>
+        <div class="nav-item" data-page="backup"><span>💾</span> Exporter / Importer</div>
+    </div>
+    <div class="sidebar-footer">CAPRESSA © 2025</div>
+</nav>
+
+<div class="main">
+    <div class="topbar">
+        <h1 id="page-title">Tableau de bord</h1>
+        <div class="topbar-right">
+            <div class="period-box">
+                <span>📅</span>
+                <select id="sel-month"></select>
+                <select id="sel-year"></select>
+            </div>
+            <div id="sync-status">
+                <span id="sync-dot"></span>
+                <span id="sync-label">Connexion...</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="content">
+        <!-- DASHBOARD -->
+        <div class="page active" id="page-dashboard">
+            <div class="kpi-grid">
+                <div class="kpi green"><div class="kpi-label">Total Entrées</div><div class="kpi-val" id="k-entrees">0 FCFA</div></div>
+                <div class="kpi red"><div class="kpi-label">Total Sorties</div><div class="kpi-val" id="k-sorties">0 FCFA</div></div>
+                <div class="kpi orange"><div class="kpi-label">Entretiens</div><div class="kpi-val" id="k-entretiens">0 FCFA</div></div>
+                <div class="kpi blue"><div class="kpi-label">Solde Net</div><div class="kpi-val" id="k-solde">0 FCFA</div></div>
+            </div>
+            <div class="card">
+                <div class="card-header"><span class="card-title">📥 Dernières Entrées</span></div>
+                <table><thead><tr><th>Date</th><th>Désignation</th><th>Obs.</th><th style="text-align:right">Montant</th></tr></thead>
+                <tbody id="dash-entrees"></tbody></table>
+            </div>
+            <div class="card">
+                <div class="card-header"><span class="card-title">📤 Dernières Sorties</span></div>
+                <table><thead><tr><th>Date</th><th>Désignation</th><th>Réf. BD</th><th style="text-align:right">Montant</th></tr></thead>
+                <tbody id="dash-sorties"></tbody></table>
+            </div>
+        </div>
+
+        <!-- ENTREES -->
+        <div class="page" id="page-entrees">
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">📥 Entrées d'argent</span>
+                    <button class="btn btn-green" onclick="openModal('entrees')">+ Ajouter</button>
+                </div>
+                <table><thead><tr><th>Date</th><th>Désignation</th><th>Obs.</th><th style="text-align:right">Montant</th><th></th></tr></thead>
+                <tbody id="tbl-entrees"></tbody></table>
+            </div>
+        </div>
+
+        <!-- SORTIES -->
+        <div class="page" id="page-sorties">
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">📤 Sorties / Décaissements</span>
+                    <button class="btn btn-green" onclick="openModal('sorties')">+ Ajouter</button>
+                </div>
+                <table><thead><tr><th>Date</th><th>Désignation</th><th>Réf. Bon Décaiss.</th><th>Obs.</th><th style="text-align:right">Montant</th><th></th></tr></thead>
+                <tbody id="tbl-sorties"></tbody></table>
+            </div>
+        </div>
+
+        <!-- ENTRETIENS -->
+        <div class="page" id="page-entretiens">
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">🔧 Entretiens & Réparations</span>
+                    <button class="btn btn-green" onclick="openModal('entretiens')">+ Ajouter</button>
+                </div>
+                <table><thead><tr><th>Date</th><th>Engin</th><th>Désignation</th><th>Réf. Pièce</th><th>Obs.</th><th style="text-align:right">Montant</th><th></th></tr></thead>
+                <tbody id="tbl-entretiens"></tbody></table>
+            </div>
+        </div>
+
+        <!-- RAPPORT -->
+        <div class="page" id="page-rapport">
+            <div class="no-print" style="margin-bottom:1rem;display:flex;gap:0.6rem">
+                <button class="btn btn-green" onclick="window.print()">🖨️ Imprimer / PDF</button>
+            </div>
+            <div class="rapport-print">
+                <div class="rapport-header">
+                    <h1>🌿 CAPRESSA – Rapport Mensuel Logistique</h1>
+                    <p id="rapport-periode"></p>
+                </div>
+                <div class="rapport-section">
+                    <h3>Entrées d'argent</h3>
+                    <table><thead><tr><th>Date</th><th>Désignation</th><th>Obs.</th><th style="text-align:right">Montant (FCFA)</th></tr></thead>
+                    <tbody id="r-entrees"></tbody>
+                    <tfoot><tr><td colspan="3" style="font-weight:700;padding:0.5rem 0.6rem">Total Entrées</td><td class="amount green" id="r-tot-e"></td></tr></tfoot></table>
+                </div>
+                <div class="rapport-section">
+                    <h3>Sorties / Décaissements</h3>
+                    <table><thead><tr><th>Date</th><th>Désignation</th><th>Réf. BD</th><th>Obs.</th><th style="text-align:right">Montant (FCFA)</th></tr></thead>
+                    <tbody id="r-sorties"></tbody>
+                    <tfoot><tr><td colspan="4" style="font-weight:700;padding:0.5rem 0.6rem">Total Sorties</td><td class="amount red" id="r-tot-s"></td></tr></tfoot></table>
+                </div>
+                <div class="rapport-section">
+                    <h3>Entretiens & Réparations</h3>
+                    <table><thead><tr><th>Date</th><th>Engin</th><th>Désignation</th><th>Réf. Pièce</th><th style="text-align:right">Montant (FCFA)</th></tr></thead>
+                    <tbody id="r-entretiens"></tbody>
+                    <tfoot><tr><td colspan="4" style="font-weight:700;padding:0.5rem 0.6rem">Total Entretiens</td><td class="amount orange" id="r-tot-t"></td></tr></tfoot></table>
+                </div>
+                <div class="rapport-section">
+                    <h3>Récapitulatif</h3>
+                    <div class="recap-grid">
+                        <div class="recap-box green"><div class="label">Total Entrées</div><div class="value" id="rc-e"></div></div>
+                        <div class="recap-box red"><div class="label">Total Sorties</div><div class="value" id="rc-s"></div></div>
+                        <div class="recap-box orange"><div class="label">Total Entretiens</div><div class="value" id="rc-t"></div></div>
+                        <div class="recap-box blue"><div class="label">Solde Net</div><div class="value" id="rc-net"></div></div>
+                    </div>
+                </div>
+                <div style="display:flex;justify-content:space-between;margin-top:3rem">
+                    <div><div class="sign-line">Responsable Logistique</div></div>
+                    <div><div class="sign-line">Le Directeur</div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- BACKUP -->
+        <div class="page" id="page-backup">
+            <div class="card">
+                <div class="card-header"><span class="card-title">💾 Sauvegarde des données</span></div>
+                <div style="display:flex;flex-direction:column;gap:1rem;padding:0.5rem 0">
+                    <div>
+                        <p style="font-size:0.82rem;color:var(--gray);margin-bottom:0.6rem">Télécharger toutes les données en fichier JSON (sauvegarde locale)</p>
+                        <button class="btn btn-green" onclick="exportData()">⬇️ Exporter la sauvegarde</button>
+                    </div>
+                    <hr style="border:none;border-top:1px solid #e5e7eb">
+                    <div>
+                        <p style="font-size:0.82rem;color:var(--gray);margin-bottom:0.6rem">Restaurer depuis un fichier de sauvegarde JSON</p>
+                        <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(this)">
+                        <button class="btn btn-outline" onclick="document.getElementById('import-file').click()">📂 Importer une sauvegarde</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="modal-entrees">
+    <div class="modal">
+        <h3>➕ Nouvelle Entrée</h3>
+        <div class="form-row">
+            <div class="form-group"><label>Date *</label><input type="date" id="e-date"></div>
+            <div class="form-group"><label>Montant (FCFA) *</label><input type="number" id="e-montant" placeholder="0"></div>
+        </div>
+        <div class="form-group"><label>Désignation *</label><input type="text" id="e-designation" placeholder="Description de l'entrée"></div>
+        <div class="form-group"><label>Observations</label><textarea id="e-obs" rows="2" placeholder="Notes éventuelles..."></textarea></div>
+        <div class="modal-actions">
+            <button class="btn btn-outline" onclick="closeModal('entrees')">Annuler</button>
+            <button class="btn btn-green" onclick="saveE()">Enregistrer</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="modal-sorties">
+    <div class="modal">
+        <h3>➕ Nouvelle Sortie / Décaissement</h3>
+        <div class="form-row">
+            <div class="form-group"><label>Date *</label><input type="date" id="s-date"></div>
+            <div class="form-group"><label>Montant (FCFA) *</label><input type="number" id="s-montant" placeholder="0"></div>
+        </div>
+        <div class="form-group"><label>Désignation *</label><input type="text" id="s-designation" placeholder="Description du décaissement"></div>
+        <div class="form-group"><label>Réf. Bon de Décaissement</label><input type="text" id="s-ref" placeholder="N° référence du bon"></div>
+        <div class="form-group"><label>Observations</label><textarea id="s-obs" rows="2" placeholder="Notes éventuelles..."></textarea></div>
+        <div class="modal-actions">
+            <button class="btn btn-outline" onclick="closeModal('sorties')">Annuler</button>
+            <button class="btn btn-green" onclick="saveS()">Enregistrer</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="modal-entretiens">
+    <div class="modal">
+        <h3>➕ Nouvel Entretien / Réparation</h3>
+        <div class="form-row">
+            <div class="form-group"><label>Date *</label><input type="date" id="t-date"></div>
+            <div class="form-group"><label>Montant (FCFA) *</label><input type="number" id="t-montant" placeholder="0"></div>
+        </div>
+        <div class="form-row">
+            <div class="form-group"><label>Engin / Véhicule *</label><input type="text" id="t-engin" placeholder="ex: Camion TL-01"></div>
+            <div class="form-group"><label>Réf. Pièce / Reçu</label><input type="text" id="t-ref" placeholder="Référence"></div>
+        </div>
+        <div class="form-group"><label>Désignation *</label><input type="text" id="t-designation" placeholder="ex: Remplacement pneu avant"></div>
+        <div class="form-group"><label>Observations</label><textarea id="t-obs" rows="2" placeholder="Notes éventuelles..."></textarea></div>
+        <div class="modal-actions">
+            <button class="btn btn-outline" onclick="closeModal('entretiens')">Annuler</button>
+            <button class="btn btn-green" onclick="saveT()">Enregistrer</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// URL de base de l'API (auto-détection)
+const API = '';
+
+const MONTHS = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+
+let DB = { entrees:[], sorties:[], entretiens:[] };
+let currentPage = 'dashboard';
+
+function fmt(n) { return Number(n).toLocaleString('fr-FR') + ' FCFA'; }
+function fmtD(s) { if(!s) return ''; try { return new Date(s+'T00:00:00').toLocaleDateString('fr-FR'); } catch(e){ return s; } }
+
+function setSyncStatus(state, label) {
+    const dot = document.getElementById('sync-dot');
+    const lbl = document.getElementById('sync-label');
+    const colors = { online:'#10b981', local:'#f59e0b', saving:'#3b82f6', error:'#ef4444', loading:'#d1d5db' };
+    dot.style.background = colors[state] || '#d1d5db';
+    lbl.textContent = label || state;
+}
+
+function hideLoading() { document.getElementById('loading-overlay').style.display = 'none'; }
+
+// ─── PÉRIODE ───
+function initFilters() {
+    const sm = document.getElementById('sel-month');
+    const sy = document.getElementById('sel-year');
+    MONTHS.forEach((m,i) => { const o=document.createElement('option'); o.value=i+1; o.textContent=m; sm.appendChild(o); });
+    const now = new Date();
+    sm.value = now.getMonth()+1;
+    for(let y=now.getFullYear()-3; y<=now.getFullYear()+1; y++) {
+        const o=document.createElement('option'); o.value=y; o.textContent=y; sy.appendChild(o);
+    }
+    sy.value = now.getFullYear();
+    sm.addEventListener('change', refresh);
+    sy.addEventListener('change', refresh);
+}
+
+function getFilter() { return { m: +document.getElementById('sel-month').value, y: +document.getElementById('sel-year').value }; }
+function inPeriod(r) { const f=getFilter(), d=new Date(r.date+'T00:00:00'); return d.getMonth()+1===f.m && d.getFullYear()===f.y; }
+
+// ─── API CALLS ───
+async function apiFetch(url, opts={}) {
+    const r = await fetch(API+url, {headers:{'Content-Type':'application/json'}, ...opts});
+    if(!r.ok) throw new Error('Erreur API');
+    return r.json();
+}
+
+async function loadAll() {
+    setSyncStatus('loading', 'Chargement...');
+    try {
+        DB = await apiFetch('/api/data');
+        setSyncStatus('online', 'En ligne • Serveur');
+    } catch(e) {
+        setSyncStatus('error', 'Hors ligne');
+    }
+    hideLoading();
+    refresh();
+}
+
+async function apiAdd(coll, data) {
+    setSyncStatus('saving', 'Sauvegarde...');
+    try {
+        const rec = await apiFetch('/api/'+coll, {method:'POST', body:JSON.stringify(data)});
+        DB[coll].push(rec);
+        setSyncStatus('online', 'En ligne • Serveur');
+    } catch(e) { setSyncStatus('error', 'Erreur'); }
+    refresh();
+}
+
+async function apiDel(coll, id) {
+    setSyncStatus('saving', 'Sauvegarde...');
+    try {
+        await apiFetch('/api/'+coll+'/'+id, {method:'DELETE'});
+        DB[coll] = DB[coll].filter(r=>r.id!==id);
+        setSyncStatus('online', 'En ligne • Serveur');
+    } catch(e) { setSyncStatus('error', 'Erreur'); }
+    refresh();
+}
+
+// ─── PING (maintient le serveur éveillé) ───
+function startPing() {
+    setInterval(async () => {
+        try { await fetch('/ping'); } catch(e) {}
+    }, 4 * 60 * 1000); // toutes les 4 minutes
+}
+
+// ─── NAVIGATION ───
+function showPage(name) {
+    currentPage = name;
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById('page-'+name).classList.add('active');
+    document.querySelector('[data-page="'+name+'"]').classList.add('active');
+    const titles = {dashboard:'Tableau de bord', entrees:'Entrées d\'argent', sorties:'Sorties / Décaissements', entretiens:'Entretiens & Réparations', rapport:'Rapport Mensuel PDF', backup:'Sauvegarde'};
+    document.getElementById('page-title').textContent = titles[name] || name;
+    refresh();
+}
+
+// ─── MODALS ───
+function openModal(type) {
+    const today = new Date().toISOString().slice(0,10);
+    if(type==='entrees') document.getElementById('e-date').value=today;
+    if(type==='sorties') document.getElementById('s-date').value=today;
+    if(type==='entretiens') document.getElementById('t-date').value=today;
+    document.getElementById('modal-'+type).classList.add('open');
+}
+function closeModal(type) { document.getElementById('modal-'+type).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(o => o.addEventListener('click', e => { if(e.target===o) o.classList.remove('open'); }));
+
+// ─── SAVES ───
+function saveE() {
+    const date=document.getElementById('e-date').value;
+    const designation=document.getElementById('e-designation').value.trim();
+    const montant=document.getElementById('e-montant').value;
+    const obs=document.getElementById('e-obs').value.trim();
+    if(!date||!designation||!montant) return alert('Veuillez remplir la date, la désignation et le montant.');
+    closeModal('entrees');
+    ['e-designation','e-montant','e-obs'].forEach(id=>document.getElementById(id).value='');
+    apiAdd('entrees', {date,designation,montant:+montant,obs});
+}
+
+function saveS() {
+    const date=document.getElementById('s-date').value;
+    const designation=document.getElementById('s-designation').value.trim();
+    const ref=document.getElementById('s-ref').value.trim();
+    const montant=document.getElementById('s-montant').value;
+    const obs=document.getElementById('s-obs').value.trim();
+    if(!date||!designation||!montant) return alert('Veuillez remplir la date, la désignation et le montant.');
+    closeModal('sorties');
+    ['s-designation','s-ref','s-montant','s-obs'].forEach(id=>document.getElementById(id).value='');
+    apiAdd('sorties', {date,designation,ref,montant:+montant,obs});
+}
+
+function saveT() {
+    const date=document.getElementById('t-date').value;
+    const engin=document.getElementById('t-engin').value.trim();
+    const designation=document.getElementById('t-designation').value.trim();
+    const ref=document.getElementById('t-ref').value.trim();
+    const montant=document.getElementById('t-montant').value;
+    const obs=document.getElementById('t-obs').value.trim();
+    if(!date||!engin||!designation||!montant) return alert('Veuillez remplir la date, l\'engin, la désignation et le montant.');
+    closeModal('entretiens');
+    ['t-engin','t-designation','t-ref','t-montant','t-obs'].forEach(id=>document.getElementById(id).value='');
+    apiAdd('entretiens', {date,engin,designation,ref,montant:+montant,obs});
+}
+
+function del(type, id) {
+    if(!confirm('Supprimer cette ligne ?')) return;
+    apiDel(type, id);
+}
+
+// ─── REFRESH ───
+function refresh() {
+    const f = inPeriod;
+    const fE = DB.entrees.filter(f), fS = DB.sorties.filter(f), fT = DB.entretiens.filter(f);
+    const totE = fE.reduce((s,r)=>s+r.montant,0);
+    const totS = fS.reduce((s,r)=>s+r.montant,0);
+    const totT = fT.reduce((s,r)=>s+r.montant,0);
+    const net = totE - totS - totT;
+
+    // KPIs
+    document.getElementById('k-entrees').textContent = fmt(totE);
+    document.getElementById('k-sorties').textContent = fmt(totS);
+    document.getElementById('k-entretiens').textContent = fmt(totT);
+    const kNet = document.getElementById('k-solde');
+    kNet.textContent = fmt(net);
+    kNet.style.color = net>=0?'#10b981':'#ef4444';
+
+    // Dashboard tables (5 derniers)
+    const dE = document.getElementById('dash-entrees');
+    const dS = document.getElementById('dash-sorties');
+    dE.innerHTML = fE.slice(-5).reverse().map(r=>`<tr><td>${fmtD(r.date)}</td><td>${r.designation}</td><td>${r.obs||''}</td><td class="amount green">${fmt(r.montant)}</td></tr>`).join('') || `<tr><td colspan="4" class="empty">Aucune entrée ce mois</td></tr>`;
+    dS.innerHTML = fS.slice(-5).reverse().map(r=>`<tr><td>${fmtD(r.date)}</td><td>${r.designation}</td><td>${r.ref||''}</td><td class="amount red">${fmt(r.montant)}</td></tr>`).join('') || `<tr><td colspan="4" class="empty">Aucune sortie ce mois</td></tr>`;
+
+    // Tables complètes
+    const sort = arr => [...arr].sort((a,b)=>b.date.localeCompare(a.date));
+    document.getElementById('tbl-entrees').innerHTML = sort(fE).map(r=>`<tr><td>${fmtD(r.date)}</td><td>${r.designation}</td><td>${r.obs||''}</td><td class="amount green">${fmt(r.montant)}</td><td><button class="btn btn-sm btn-del" onclick="del('entrees','${r.id}')">🗑</button></td></tr>`).join('') || `<tr><td colspan="5" class="empty">Aucune entrée ce mois</td></tr>`;
+    document.getElementById('tbl-sorties').innerHTML = sort(fS).map(r=>`<tr><td>${fmtD(r.date)}</td><td>${r.designation}</td><td>${r.ref||''}</td><td>${r.obs||''}</td><td class="amount red">${fmt(r.montant)}</td><td><button class="btn btn-sm btn-del" onclick="del('sorties','${r.id}')">🗑</button></td></tr>`).join('') || `<tr><td colspan="6" class="empty">Aucune sortie ce mois</td></tr>`;
+    document.getElementById('tbl-entretiens').innerHTML = sort(fT).map(r=>`<tr><td>${fmtD(r.date)}</td><td>${r.engin||''}</td><td>${r.designation}</td><td>${r.ref||''}</td><td>${r.obs||''}</td><td class="amount orange">${fmt(r.montant)}</td><td><button class="btn btn-sm btn-del" onclick="del('entretiens','${r.id}')">🗑</button></td></tr>`).join('') || `<tr><td colspan="7" class="empty">Aucun entretien ce mois</td></tr>`;
+
+    // Rapport
+    const fi = getFilter();
+    document.getElementById('rapport-periode').textContent = `Période : ${MONTHS[fi.m-1]} ${fi.y}`;
+    document.getElementById('r-entrees').innerHTML = sort(fE).map(r=>`<tr><td>${fmtD(r.date)}</td><td>${r.designation}</td><td>${r.obs||''}</td><td class="amount">${fmt(r.montant)}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">Aucune entrée</td></tr>';
+    document.getElementById('r-sorties').innerHTML = sort(fS).map(r=>`<tr><td>${fmtD(r.date)}</td><td>${r.designation}</td><td>${r.ref||''}</td><td>${r.obs||''}</td><td class="amount">${fmt(r.montant)}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">Aucune sortie</td></tr>';
+    document.getElementById('r-entretiens').innerHTML = sort(fT).map(r=>`<tr><td>${fmtD(r.date)}</td><td>${r.engin||''}</td><td>${r.designation}</td><td>${r.ref||''}</td><td class="amount">${fmt(r.montant)}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">Aucun entretien</td></tr>';
+    document.getElementById('r-tot-e').textContent = fmt(totE);
+    document.getElementById('r-tot-s').textContent = fmt(totS);
+    document.getElementById('r-tot-t').textContent = fmt(totT);
+    document.getElementById('rc-e').textContent = fmt(totE);
+    document.getElementById('rc-s').textContent = fmt(totS);
+    document.getElementById('rc-t').textContent = fmt(totT);
+    document.getElementById('rc-net').textContent = fmt(net);
+    document.getElementById('rc-net').style.color = net>=0?'#10b981':'#ef4444';
+}
+
+// ─── EXPORT / IMPORT ───
+function exportData() {
+    const json = JSON.stringify(DB, null, 2);
+    const a = document.createElement('a');
+    a.href = 'data:application/json;charset=utf-8,' + encodeURIComponent(json);
+    a.download = 'capressa_logistique_' + new Date().toISOString().slice(0,10) + '.json';
+    a.click();
+}
+
+function importData(input) {
+    const file = input.files[0]; if(!file) return;
+    const reader = new FileReader();
+    reader.onload = async e => {
+        try {
+            const data = JSON.parse(e.target.result);
+            if(!data.entrees||!data.sorties||!data.entretiens) return alert('Fichier invalide.');
+            if(!confirm('Remplacer toutes les données par ce fichier ?')) return;
+            await apiFetch('/api/import', {method:'POST', body:JSON.stringify(data)});
+            DB = data;
+            setSyncStatus('online', 'En ligne • Serveur');
+            refresh();
+            alert('Import réussi !');
+        } catch(e) { alert('Erreur lors de l\'import.'); }
+    };
+    reader.readAsText(file);
+    input.value='';
+}
+
+// ─── INIT ───
+document.querySelectorAll('.nav-item').forEach(el => el.addEventListener('click', () => showPage(el.dataset.page)));
+initFilters();
+loadAll();
+startPing();
+</script>
+</body>
+</html>
